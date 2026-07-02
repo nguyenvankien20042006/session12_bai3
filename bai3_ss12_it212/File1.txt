@@ -1,0 +1,106 @@
+====================================================================
+FILE 01: PROMPT SINH MÃ NGUỒN (Dùng cho Antigravity / Claude / AI code assistant)
+====================================================================
+
+--------------------------------------------------------------------
+[BỐI CẢNH - ĐÍNH KÈM TRƯỚC PROMPT]
+--------------------------------------------------------------------
+
+--- TRÍCH TÀI LIỆU SRS ---
+Chức năng: Đăng ký mở tài khoản cơ bản (Basic Account Registration)
+
+Mô tả nghiệp vụ:
+Khách hàng cung cấp thông tin cá nhân để đăng ký mở một tài khoản
+ngân hàng cơ bản. Hệ thống tiếp nhận yêu cầu, kiểm tra tính hợp lệ
+của dữ liệu đầu vào, sinh số tài khoản mới và lưu hồ sơ đăng ký với
+trạng thái ban đầu là PENDING (chờ duyệt). Sau khi bộ phận nghiệp vụ
+phê duyệt (ngoài phạm vi API này), trạng thái sẽ được cập nhật thành
+ACTIVE.
+
+Input (Request):
+- fullName   : Họ và tên đầy đủ của khách hàng (bắt buộc)
+- phone      : Số điện thoại di động Việt Nam (bắt buộc, đúng định dạng)
+- email      : Địa chỉ email (bắt buộc, đúng định dạng email)
+- citizenId  : Số Căn cước công dân (CCCD) - bắt buộc, đúng 12 chữ số
+
+Output (Response):
+- accountId      : Mã định danh nội bộ của hồ sơ tài khoản (UUID)
+- accountNumber  : Số tài khoản được hệ thống sinh tự động
+- status         : Trạng thái tài khoản (PENDING / ACTIVE)
+
+Ràng buộc nghiệp vụ:
+- Không cho phép đăng ký trùng citizenId (một CCCD chỉ mở được 1 hồ sơ).
+- Số tài khoản phải là duy nhất trong hệ thống.
+- Trạng thái mặc định khi khởi tạo luôn là PENDING.
+--- HẾT TRÍCH SRS ---
+
+--------------------------------------------------------------------
+[PROMPT CHÍNH]
+--------------------------------------------------------------------
+
+Bạn hãy đóng vai một Senior Backend Developer có 10 năm kinh nghiệm
+với Java/Spring Boot, chuyên xây dựng API cho hệ thống ngân hàng.
+
+Dựa trên đặc tả nghiệp vụ SRS ở trên, hãy sinh đầy đủ mã nguồn Java
+cho một API endpoint "Đăng ký mở tài khoản cơ bản" theo các yêu cầu
+sau:
+
+1. KIẾN TRÚC DỰ ÁN
+   Sinh đầy đủ các lớp theo mô hình 3 lớp chuẩn MVC của Spring Boot:
+   - Entity: Account (ánh xạ bảng accounts trong DB)
+   - DTO: AccountRegistrationRequest (request), AccountRegistrationResponse (response)
+   - Repository: AccountRepository (Spring Data JPA)
+   - Service: AccountService (interface) và AccountServiceImpl (implementation),
+     xử lý logic sinh số tài khoản, kiểm tra trùng CCCD, set trạng thái mặc định
+   - Controller: AccountController, expose endpoint POST /api/v1/accounts/register
+   - Xử lý exception tập trung bằng @RestControllerAdvice, trả về lỗi rõ ràng,
+     đúng chuẩn HTTP status code (400 cho lỗi validate, 409 cho trùng dữ liệu...)
+
+2. CHẤT LƯỢNG CODE
+   - Mỗi class và method public đều phải có JavaDoc tiếng Anh chuẩn mô tả
+     mục đích, tham số, giá trị trả về, exception ném ra.
+   - Bên trong các đoạn logic xử lý nghiệp vụ (service, validator) phải có
+     comment TIẾNG VIỆT giải thích rõ luồng xử lý, đặc biệt là: sinh số tài
+     khoản, kiểm tra trùng CCCD, chuyển đổi Entity <-> DTO.
+   - Áp dụng Bean Validation (jakarta.validation) đầy đủ cho DTO request:
+     + fullName: @NotBlank, giới hạn độ dài hợp lý
+     + email: @NotBlank + @Email
+     + phone: @NotBlank + @Pattern theo định dạng số điện thoại VN (0[3|5|7|8|9]xxxxxxxx)
+     + citizenId: @NotBlank + custom validation annotation @ValidCitizenId
+       kiểm tra đúng 12 chữ số (dùng ConstraintValidator tự viết, không dùng
+       @Pattern đơn giản, để thể hiện khả năng viết custom validator)
+   - Dùng Lombok để giảm boilerplate code (getter/setter/builder).
+   - Tuân thủ nguyên tắc SOLID, dependency injection qua constructor.
+
+3. BONUS - SƠ ĐỒ KIẾN TRÚC
+   Sau phần code, hãy vẽ thêm một sơ đồ kiến trúc dạng Mermaid
+   (flowchart) mô tả luồng xử lý request:
+   Client -> Controller -> Service -> Repository -> Database,
+   có chú thích ngắn gọn tại mỗi bước (validate, business logic,
+   persist data...).
+
+Yêu cầu output: trả về đầy đủ source code, mỗi file rõ đường dẫn/tên
+class, kèm theo file cấu hình pom.xml (Spring Boot 3.x, Java 17+,
+dependencies: spring-boot-starter-web, spring-boot-starter-data-jpa,
+spring-boot-starter-validation, lombok, h2/mysql driver).
+
+--------------------------------------------------------------------
+[PROMPT PHỤ - DÙNG ĐỂ ÉP AI SỬA / BỔ SUNG SAU KHI CÓ CODE ĐẦU TIÊN]
+--------------------------------------------------------------------
+(Các prompt này minh họa cho File 03 - quá trình chỉnh sửa lặp lại)
+
+Prompt sửa 1:
+"Code hiện tại chưa kiểm tra trùng số điện thoại và email. Hãy bổ
+sung kiểm tra trùng cho cả 3 trường (citizenId, phone, email) trước
+khi tạo hồ sơ mới, và trả về lỗi 409 CONFLICT kèm message cụ thể
+trường nào bị trùng."
+
+Prompt sửa 2:
+"Hãy bổ sung thêm unit test cho AccountServiceImpl bằng JUnit 5 và
+Mockito, cover case: đăng ký thành công, đăng ký trùng CCCD."
+
+Prompt sửa 3:
+"Format số tài khoản đang sinh ngẫu nhiên, hãy đổi sang quy tắc:
+prefix cố định '9704' (mã ngân hàng giả định) + 10 chữ số ngẫu
+nhiên, đảm bảo unique bằng cách kiểm tra lại trong DB trước khi lưu."
+====================================================================
